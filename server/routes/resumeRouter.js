@@ -394,4 +394,58 @@ ${JSON.stringify(userData,null, 2)}`;
     }
 })
 
+resumeRouter.get("/api/resume/:id/preview",async (req,res)=>{
+    try{
+        const resume = await Resume.findById(req.params.id);
+
+if (!resume) {
+    return res.status(404).json({
+        message: "Resume not found"
+    });
+}
+
+const prompt = `
+You are an expert resume writer.
+
+Create a modern ATS-friendly resume using the following information.
+
+Return ONLY complete HTML.
+Do NOT wrap it in markdown.
+Do NOT use \`\`\`html.
+
+Requirements:
+- A4 size
+- White background
+- Professional design
+- Blue headings
+- Use inline CSS only
+- Add sections only if data exists
+- Proper spacing
+- Attractive but ATS-friendly
+
+User Data:
+${JSON.stringify(resume,null, 2)}`;
+
+        const response = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: prompt
+        });
+
+
+        let html = response.text;
+        html = html
+    .replace(/```html/g, "")
+    .replace(/```/g, "")
+    .trim();
+
+    res.status(200).json({
+    success: true,
+    html
+});
+    }
+    catch(err){
+        console.log("Error :"+err);
+    }
+})
+
 module.exports = {resumeRouter}
