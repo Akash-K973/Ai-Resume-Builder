@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { 
   Upload, FileText, User, Mail, Phone, Code, BookOpen, Briefcase, FolderGit2, 
-  Sparkles, Check, ChevronDown, ChevronUp, Save, BrainCircuit, RefreshCw, AlertCircle
+  Sparkles, Check, ChevronDown, ChevronUp, Save, BrainCircuit, RefreshCw, AlertCircle,
+  Plus, Trash2, Edit3, ExternalLink, TrendingUp, Download, Eye, X
 } from 'lucide-react';
 
 export default function Dashboard({ user, onLogout }) {
@@ -116,15 +117,233 @@ export default function Dashboard({ user, onLogout }) {
     setResume(prev => ({ ...prev, experience: prev.experience.filter((_, i) => i !== index) }));
   };
 
-  // Projects list handlers
-  const [newProject, setNewProject] = useState('');
-  const addProject = () => {
-    if (!newProject.trim()) return;
-    setResume(prev => ({ ...prev, projects: [...prev.projects, { title: newProject.trim() }] }));
-    setNewProject('');
+  // Projects state & handlers
+  const [newProject, setNewProject] = useState({
+    title: '',
+    description: '',
+    technologies: '',
+    impact: '',
+    link: ''
+  });
+  const [showAddProjectForm, setShowAddProjectForm] = useState(false);
+  const [editingProjectIndex, setEditingProjectIndex] = useState(null);
+  const [enhancingProjectIndex, setEnhancingProjectIndex] = useState(null);
+  const [enhancingAllProjects, setEnhancingAllProjects] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [previewHtml, setPreviewHtml] = useState(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
+
+  const handleAddProject = () => {
+    if (!newProject.title.trim()) return;
+    const techArray = typeof newProject.technologies === 'string'
+      ? newProject.technologies.split(',').map(t => t.trim()).filter(Boolean)
+      : (newProject.technologies || []);
+
+    const projectToAdd = {
+      title: newProject.title.trim(),
+      description: newProject.description.trim(),
+      technologies: techArray,
+      impact: newProject.impact.trim(),
+      link: newProject.link.trim()
+    };
+
+    setResume(prev => ({
+      ...prev,
+      projects: [...(prev.projects || []), projectToAdd]
+    }));
+
+    setNewProject({
+      title: '',
+      description: '',
+      technologies: '',
+      impact: '',
+      link: ''
+    });
+    setShowAddProjectForm(false);
+    setSuccess('Project added successfully! Remember to save changes.');
   };
+
+  const handleUpdateProject = (index, field, value) => {
+    setResume(prev => {
+      const updated = [...(prev.projects || [])];
+      if (field === 'technologies' && typeof value === 'string') {
+        updated[index] = {
+          ...updated[index],
+          technologies: value.split(',').map(t => t.trim()).filter(Boolean)
+        };
+      } else {
+        updated[index] = {
+          ...updated[index],
+          [field]: value
+        };
+      }
+      return { ...prev, projects: updated };
+    });
+  };
+
   const removeProject = (index) => {
-    setResume(prev => ({ ...prev, projects: prev.projects.filter((_, i) => i !== index) }));
+    setResume(prev => ({
+      ...prev,
+      projects: (prev.projects || []).filter((_, i) => i !== index)
+    }));
+    if (editingProjectIndex === index) setEditingProjectIndex(null);
+  };
+
+  // AI Polish individual project
+  const handleEnhanceProject = async (index) => {
+    const proj = resume.projects[index];
+    if (!proj) return;
+    setEnhancingProjectIndex(index);
+    setError('');
+    try {
+      const res = await fetch('/api/ai/enhance-project', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: proj.title,
+          description: proj.description,
+          technologies: proj.technologies,
+          impact: proj.impact
+        })
+      });
+      const data = await res.json();
+      if (data.success && data.project) {
+        setResume(prev => {
+          const updated = [...prev.projects];
+          updated[index] = {
+            ...updated[index],
+            title: data.project.title || updated[index].title,
+            description: data.project.description || updated[index].description,
+            technologies: Array.isArray(data.project.technologies) ? data.project.technologies : updated[index].technologies,
+            impact: data.project.impact || updated[index].impact
+          };
+          return { ...prev, projects: updated };
+        });
+        setSuccess(`Project "${proj.title || 'Project'}" enhanced with AI!`);
+      } else {
+        throw new Error(data.error || 'AI enhancement failed');
+      }
+    } catch (err) {
+      console.error(err);
+      setError(err.message);
+    } finally {
+      setEnhancingProjectIndex(null);
+    }
+  };
+
+  // AI Auto-Draft for new project
+  const handleEnhanceNewProjectDraft = async () => {
+    if (!newProject.title.trim() && !newProject.description.trim()) {
+      setError('Please provide at least a project title or keywords to auto-draft.');
+      return;
+    }
+    setEnhancingProjectIndex('new');
+    setError('');
+    try {
+      const res = await fetch('/api/ai/enhance-project', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: newProject.title,
+          description: newProject.description,
+          technologies: newProject.technologies,
+          impact: newProject.impact
+        })
+      });
+      const data = await res.json();
+      if (data.success && data.project) {
+        setNewProject({
+          title: data.project.title || newProject.title,
+          description: data.project.description || newProject.description,
+          technologies: Array.isArray(data.project.technologies) ? data.project.technologies.join(', ') : (data.project.technologies || newProject.technologies),
+          impact: data.project.impact || newProject.impact,
+          link: newProject.link
+        });
+        setSuccess('Draft enhanced with AI suggestions!');
+      } else {
+        throw new Error(data.error || 'AI enhancement failed');
+      }
+    } catch (err) {
+      console.error(err);
+      setError(err.message);
+    } finally {
+      setEnhancingProjectIndex(null);
+    }
+  };
+
+  // Enhance all projects with Gemini
+  const handleEnhanceAllProjects = async () => {
+    if (!resume?._id) return;
+    setEnhancingAllProjects(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/ai/improve/${resume._id}`, {
+        method: 'POST'
+      });
+      const data = await res.json();
+      if (data.analysis?.projects && data.analysis.projects.length > 0) {
+        setResume(prev => ({
+          ...prev,
+          projects: data.analysis.projects
+        }));
+        setSuccess('All projects enhanced with action-oriented descriptions, technologies, and metrics!');
+      } else {
+        throw new Error(data.error || 'Failed to enhance projects');
+      }
+    } catch (err) {
+      console.error(err);
+      setError(err.message);
+    } finally {
+      setEnhancingAllProjects(false);
+    }
+  };
+
+  // Download PDF
+  const handleDownloadPdf = async () => {
+    if (!resume?._id) return;
+    setDownloadingPdf(true);
+    setError('');
+    try {
+      const response = await fetch('/api/generate-resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ _id: resume._id })
+      });
+      if (!response.ok) throw new Error('Failed to generate PDF');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${resume.personalInfo?.name || 'Resume'}_Resume.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      setSuccess('Resume PDF downloaded successfully!');
+    } catch (err) {
+      console.error(err);
+      setError('Could not download PDF: ' + err.message);
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
+  // Preview Resume HTML
+  const handlePreviewResume = async () => {
+    if (!resume?._id) return;
+    setLoadingPreview(true);
+    setError('');
+    try {
+      const response = await fetch(`/api/resume/${resume._id}/preview`);
+      if (!response.ok) throw new Error('Failed to fetch preview');
+      const html = await response.text();
+      setPreviewHtml(html);
+    } catch (err) {
+      console.error(err);
+      setError('Could not load resume preview: ' + err.message);
+    } finally {
+      setLoadingPreview(false);
+    }
   };
 
   // Save changes
@@ -293,12 +512,18 @@ export default function Dashboard({ user, onLogout }) {
                 <h2 style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>Parsed Resume Details</h2>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Review and edit the parsed information below</p>
               </div>
-              <div style={{ display: 'flex', gap: '0.75rem', marginLeft: 'auto' }}>
-                <button className="btn btn-secondary" onClick={() => setResume(null)} style={{ padding: '0.6rem 1rem', fontSize: '0.9rem' }}>
-                  <RefreshCw size={16} /> Re-upload
+              <div style={{ display: 'flex', gap: '0.6rem', marginLeft: 'auto', flexWrap: 'wrap' }}>
+                <button className="btn btn-secondary" onClick={handlePreviewResume} disabled={loadingPreview} style={{ padding: '0.6rem 0.9rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  {loadingPreview ? <div className="spinner" style={{ width: '14px', height: '14px' }} /> : <><Eye size={15} /> Preview</>}
                 </button>
-                <button className="btn btn-primary" onClick={saveResume} disabled={saving} style={{ padding: '0.6rem 1.2rem', fontSize: '0.9rem' }}>
-                  {saving ? <div className="spinner" style={{ width: '16px', height: '16px' }} /> : <><Save size={16} /> Save</>}
+                <button className="btn btn-secondary" onClick={handleDownloadPdf} disabled={downloadingPdf} style={{ padding: '0.6rem 0.9rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  {downloadingPdf ? <div className="spinner" style={{ width: '14px', height: '14px' }} /> : <><Download size={15} /> PDF</>}
+                </button>
+                <button className="btn btn-secondary" onClick={() => setResume(null)} style={{ padding: '0.6rem 0.9rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <RefreshCw size={15} /> Re-upload
+                </button>
+                <button className="btn btn-primary" onClick={saveResume} disabled={saving} style={{ padding: '0.6rem 1.1rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  {saving ? <div className="spinner" style={{ width: '14px', height: '14px' }} /> : <><Save size={15} /> Save</>}
                 </button>
               </div>
             </div>
@@ -466,31 +691,305 @@ export default function Dashboard({ user, onLogout }) {
                 <div className="section-title-group">
                   <FolderGit2 size={18} style={{ color: 'var(--color-primary)' }} />
                   <span>Projects</span>
+                  {resume.projects?.length > 0 && (
+                    <span className="section-badge-count">{resume.projects.length}</span>
+                  )}
                 </div>
                 {expandedSections.projects ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
               </div>
               {expandedSections.projects && (
                 <div className="section-content">
-                  <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-                    <input 
-                      type="text" 
-                      className="form-input" 
-                      placeholder="Add project keyword (e.g. Chat App)" 
-                      value={newProject} 
-                      onChange={(e) => setNewProject(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && addProject()}
-                    />
-                    <button className="btn btn-secondary" onClick={addProject}>Add</button>
+                  {/* Action Bar */}
+                  <div className="project-actions-bar">
+                    <button 
+                      className="btn btn-primary"
+                      type="button"
+                      onClick={() => setShowAddProjectForm(prev => !prev)}
+                      style={{ fontSize: '0.85rem', padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                    >
+                      <Plus size={16} /> {showAddProjectForm ? 'Close Form' : 'Add Project'}
+                    </button>
+                    <button 
+                      className="btn btn-secondary"
+                      type="button"
+                      onClick={handleEnhanceAllProjects}
+                      disabled={enhancingAllProjects || !resume.projects?.length}
+                      style={{ fontSize: '0.85rem', padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                      title="Use Gemini AI to enrich all project descriptions, tech stack, and impact metrics"
+                    >
+                      {enhancingAllProjects ? <div className="spinner" style={{ width: '14px', height: '14px' }} /> : <Sparkles size={15} style={{ color: 'var(--color-secondary)' }} />}
+                      AI Enhance All Projects
+                    </button>
                   </div>
-                  <div className="badge-list">
-                    {resume.projects?.map((proj, index) => (
-                      <span key={index} className="badge badge-item" style={{ borderColor: 'rgba(99, 102, 241, 0.2)', backgroundColor: 'rgba(99, 102, 241, 0.1)', color: '#c7d2fe' }}>
-                        {proj.title}
-                        <button className="badge-remove" onClick={() => removeProject(index)}>&times;</button>
-                      </span>
-                    ))}
-                    {(!resume.projects || resume.projects.length === 0) && (
-                      <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>No projects listed.</span>
+
+                  {/* Add Project Form (Collapsible) */}
+                  {showAddProjectForm && (
+                    <div className="project-form-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                        <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>New Project Entry</h4>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={handleEnhanceNewProjectDraft}
+                          disabled={enhancingProjectIndex === 'new'}
+                          style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                        >
+                          {enhancingProjectIndex === 'new' ? <div className="spinner" style={{ width: '12px', height: '12px' }} /> : <Sparkles size={13} style={{ color: 'var(--color-secondary)' }} />}
+                          AI Auto-Draft
+                        </button>
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Project Title *</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. AI Resume Analyzer & Builder"
+                          value={newProject.title}
+                          onChange={(e) => setNewProject(prev => ({ ...prev, title: e.target.value }))}
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Technologies Used (Comma-separated)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. React, Node.js, Express, MongoDB, Gemini 2.5 Flash, Puppeteer"
+                          value={newProject.technologies}
+                          onChange={(e) => setNewProject(prev => ({ ...prev, technologies: e.target.value }))}
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Quantifiable Impact & Key Metrics</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. Boosted user interview call rates by 45% and reduced ATS parse latency by 60%"
+                          value={newProject.impact}
+                          onChange={(e) => setNewProject(prev => ({ ...prev, impact: e.target.value }))}
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Detailed Description</label>
+                        <textarea
+                          className="form-input"
+                          rows={3}
+                          placeholder="Engineered a responsive full-stack platform that leverages Gemini 2.5 Flash to analyze resumes against industry benchmarks, automating parsing and dynamic PDF generation..."
+                          value={newProject.description}
+                          onChange={(e) => setNewProject(prev => ({ ...prev, description: e.target.value }))}
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Project / Demo Link (Optional)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. https://github.com/username/project"
+                          value={newProject.link}
+                          onChange={(e) => setNewProject(prev => ({ ...prev, link: e.target.value }))}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
+                        <button 
+                          type="button" 
+                          className="btn btn-secondary" 
+                          onClick={() => setShowAddProjectForm(false)}
+                          style={{ padding: '0.45rem 1rem', fontSize: '0.85rem' }}
+                        >
+                          Cancel
+                        </button>
+                        <button 
+                          type="button" 
+                          className="btn btn-primary" 
+                          onClick={handleAddProject}
+                          disabled={!newProject.title.trim()}
+                          style={{ padding: '0.45rem 1.25rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                        >
+                          <Plus size={15} /> Add to Resume
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* List of Projects */}
+                  <div className="projects-list">
+                    {resume.projects?.map((proj, index) => {
+                      const isEditing = editingProjectIndex === index;
+                      const isEnhancing = enhancingProjectIndex === index;
+                      const techList = Array.isArray(proj.technologies) 
+                        ? proj.technologies 
+                        : (typeof proj.technologies === 'string' ? proj.technologies.split(',').map(t => t.trim()).filter(Boolean) : []);
+
+                      return (
+                        <div key={index} className="project-item-card">
+                          {isEditing ? (
+                            /* Edit Mode */
+                            <div className="project-edit-form">
+                              <div className="form-group">
+                                <label className="form-label">Project Title</label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  value={proj.title || ''}
+                                  onChange={(e) => handleUpdateProject(index, 'title', e.target.value)}
+                                />
+                              </div>
+
+                              <div className="form-group">
+                                <label className="form-label">Technologies (Comma-separated)</label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  value={Array.isArray(proj.technologies) ? proj.technologies.join(', ') : (proj.technologies || '')}
+                                  onChange={(e) => handleUpdateProject(index, 'technologies', e.target.value)}
+                                />
+                              </div>
+
+                              <div className="form-group">
+                                <label className="form-label">Quantifiable Impact & Metrics</label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  value={proj.impact || ''}
+                                  onChange={(e) => handleUpdateProject(index, 'impact', e.target.value)}
+                                />
+                              </div>
+
+                              <div className="form-group">
+                                <label className="form-label">Detailed Description</label>
+                                <textarea
+                                  className="form-input"
+                                  rows={3}
+                                  value={proj.description || ''}
+                                  onChange={(e) => handleUpdateProject(index, 'description', e.target.value)}
+                                />
+                              </div>
+
+                              <div className="form-group">
+                                <label className="form-label">Project Link</label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  value={proj.link || ''}
+                                  onChange={(e) => handleUpdateProject(index, 'link', e.target.value)}
+                                />
+                              </div>
+
+                              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.75rem' }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-primary"
+                                  onClick={() => setEditingProjectIndex(null)}
+                                  style={{ padding: '0.4rem 1rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                                >
+                                  <Check size={14} /> Done
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            /* Display Mode */
+                            <>
+                              <div className="project-card-header">
+                                <div className="project-card-title-group">
+                                  <h4 className="project-title">{proj.title || 'Untitled Project'}</h4>
+                                  {proj.link && (
+                                    <a 
+                                      href={proj.link.startsWith('http') ? proj.link : `https://${proj.link}`} 
+                                      target="_blank" 
+                                      rel="noopener noreferrer"
+                                      className="project-link"
+                                      title={proj.link}
+                                    >
+                                      <ExternalLink size={14} />
+                                    </a>
+                                  )}
+                                </div>
+                                <div className="project-card-actions">
+                                  <button
+                                    type="button"
+                                    className="project-action-btn ai-btn"
+                                    onClick={() => handleEnhanceProject(index)}
+                                    disabled={isEnhancing}
+                                    title="AI Polish description, tech stack, and impact"
+                                  >
+                                    {isEnhancing ? <div className="spinner" style={{ width: '12px', height: '12px' }} /> : <Sparkles size={14} />}
+                                    <span>AI Polish</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="project-action-btn"
+                                    onClick={() => setEditingProjectIndex(index)}
+                                    title="Edit project details"
+                                  >
+                                    <Edit3 size={14} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="project-action-btn delete-btn"
+                                    onClick={() => removeProject(index)}
+                                    title="Remove project"
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Tech Stack Badges */}
+                              {techList.length > 0 && (
+                                <div className="project-tech-badges">
+                                  {techList.map((tech, tIdx) => (
+                                    <span key={tIdx} className="tech-badge">
+                                      {tech}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
+                              {/* Detailed Description */}
+                              {proj.description ? (
+                                <p className="project-description">{proj.description}</p>
+                              ) : (
+                                <p className="project-description-placeholder">
+                                  No detailed description added yet. Click 'AI Polish' or edit to generate one!
+                                </p>
+                              )}
+
+                              {/* Quantifiable Impact Callout */}
+                              {proj.impact && (
+                                <div className="project-impact-box">
+                                  <TrendingUp size={15} className="project-impact-icon" />
+                                  <div className="project-impact-content">
+                                    <strong className="project-impact-label">Measurable Impact:</strong>{' '}
+                                    <span>{proj.impact}</span>
+                                  </div>
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {(!resume.projects || resume.projects.length === 0) && !showAddProjectForm && (
+                      <div className="projects-empty-state">
+                        <FolderGit2 size={32} style={{ opacity: 0.3, marginBottom: '0.5rem' }} />
+                        <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                          No projects added yet.
+                        </p>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => setShowAddProjectForm(true)}
+                          style={{ marginTop: '0.75rem', fontSize: '0.82rem', padding: '0.4rem 0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                        >
+                          <Plus size={14} /> Add your first project
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -572,6 +1071,44 @@ export default function Dashboard({ user, onLogout }) {
                 </button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Resume Preview Modal */}
+      {previewHtml && (
+        <div className="preview-modal-overlay" onClick={() => setPreviewHtml(null)}>
+          <div className="preview-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="preview-modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Eye size={18} style={{ color: 'var(--color-primary)' }} />
+                <h3 style={{ margin: 0, fontSize: '1.15rem' }}>ATS Resume Live Preview</h3>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <button 
+                  className="btn btn-primary" 
+                  onClick={handleDownloadPdf} 
+                  disabled={downloadingPdf}
+                  style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                >
+                  <Download size={14} /> Download PDF
+                </button>
+                <button 
+                  className="preview-close-btn" 
+                  onClick={() => setPreviewHtml(null)}
+                  title="Close preview"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+            <div className="preview-iframe-container">
+              <iframe 
+                srcDoc={previewHtml} 
+                title="Resume Preview"
+                className="preview-iframe"
+              />
+            </div>
           </div>
         </div>
       )}

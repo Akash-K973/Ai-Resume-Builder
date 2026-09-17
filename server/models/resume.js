@@ -34,11 +34,15 @@ const resumeSchema = new mongoose.Schema({
     type : [String],
    },
   projects: [
-   {
-      title: String
-   }
-]
-},{
+    {
+      title: String,
+      description: String,
+      technologies: [String],
+      impact: String,
+      link: String
+    }
+  ]
+}, {
     timestamps:true,
 })
 
