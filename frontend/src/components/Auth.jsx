@@ -66,7 +66,7 @@ export default function Auth({ onLoginSuccess }) {
     <div className="auth-container">
       <div className="glass-card auth-card">
         <div className="auth-header">
-          <div style={{ display: 'inline-flex', padding: '0.75rem', borderRadius: '12px', background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1', marginBottom: '1rem' }}>
+          <div style={{ display: 'inline-flex', padding: '0.75rem', borderRadius: '12px', background: 'rgba(249, 115, 22, 0.12)', color: '#ea580c', marginBottom: '1rem' }}>
             <Sparkles size={24} />
           </div>
           <h2 className="auth-title">
@@ -81,9 +81,9 @@ export default function Auth({ onLoginSuccess }) {
           <div style={{ 
             padding: '0.85rem 1.2rem', 
             borderRadius: 'var(--radius-md)', 
-            backgroundColor: error.includes('successful') ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-            border: `1px solid ${error.includes('successful') ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
-            color: error.includes('successful') ? '#34d399' : '#f87171',
+            backgroundColor: error.includes('successful') ? 'rgba(22, 163, 74, 0.1)' : 'rgba(220, 38, 38, 0.1)',
+            border: `1px solid ${error.includes('successful') ? 'rgba(22, 163, 74, 0.25)' : 'rgba(220, 38, 38, 0.25)'}`,
+            color: error.includes('successful') ? '#15803d' : '#dc2626',
             fontSize: '0.9rem',
             marginBottom: '1.5rem',
             textAlign: 'center'

@@ -444,9 +444,9 @@ export default function Dashboard({ user, onLogout }) {
         <div style={{ 
           padding: '1rem 1.5rem', 
           borderRadius: 'var(--radius-md)', 
-          backgroundColor: 'rgba(239, 68, 68, 0.12)',
-          border: '1px solid rgba(239, 68, 68, 0.25)',
-          color: '#f87171',
+          backgroundColor: 'rgba(220, 38, 38, 0.08)',
+          border: '1px solid rgba(220, 38, 38, 0.2)',
+          color: '#dc2626',
           marginBottom: '2rem',
           display: 'flex',
           alignItems: 'center',
@@ -461,9 +461,9 @@ export default function Dashboard({ user, onLogout }) {
         <div style={{ 
           padding: '1rem 1.5rem', 
           borderRadius: 'var(--radius-md)', 
-          backgroundColor: 'rgba(16, 185, 129, 0.12)',
-          border: '1px solid rgba(16, 185, 129, 0.25)',
-          color: '#34d399',
+          backgroundColor: 'rgba(22, 163, 74, 0.08)',
+          border: '1px solid rgba(22, 163, 74, 0.2)',
+          color: '#15803d',
           marginBottom: '2rem',
           display: 'flex',
           alignItems: 'center',
@@ -507,7 +507,7 @@ export default function Dashboard({ user, onLogout }) {
         <div className="dashboard-grid">
           {/* Resume Editor Column */}
           <div className="glass-card" style={{ padding: '2rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'between', alignItems: 'center', marginBottom: '2rem', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'between', alignItems: 'center', marginBottom: '2rem', borderBottom: '1px solid rgba(249, 115, 22, 0.15)', paddingBottom: '1rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>Parsed Resume Details</h2>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Review and edit the parsed information below</p>
@@ -635,7 +635,7 @@ export default function Dashboard({ user, onLogout }) {
                   </div>
                   <div className="badge-list">
                     {resume.education?.map((edu, index) => (
-                      <span key={index} className="badge badge-item" style={{ borderColor: 'rgba(16, 185, 129, 0.2)', backgroundColor: 'rgba(16, 185, 129, 0.1)', color: '#a7f3d0' }}>
+                      <span key={index} className="badge badge-item" style={{ borderColor: 'rgba(249, 115, 22, 0.25)', backgroundColor: 'rgba(255, 237, 213, 0.6)', color: '#c2410c' }}>
                         {edu.degree}
                         <button className="badge-remove" onClick={() => removeEducation(index)}>&times;</button>
                       </span>
@@ -672,7 +672,7 @@ export default function Dashboard({ user, onLogout }) {
                   </div>
                   <div className="badge-list">
                     {resume.experience?.map((exp, index) => (
-                      <span key={index} className="badge badge-item" style={{ borderColor: 'rgba(245, 158, 11, 0.2)', backgroundColor: 'rgba(245, 158, 11, 0.1)', color: '#fde68a' }}>
+                      <span key={index} className="badge badge-item" style={{ borderColor: 'rgba(234, 88, 12, 0.25)', backgroundColor: 'rgba(254, 215, 170, 0.5)', color: '#9a3412' }}>
                         {exp.role}
                         <button className="badge-remove" onClick={() => removeExperience(index)}>&times;</button>
                       </span>
@@ -1010,7 +1010,7 @@ export default function Dashboard({ user, onLogout }) {
 
             {!analysis ? (
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', textAlign: 'center' }}>
-                <BrainCircuit size={48} style={{ color: 'rgba(255,255,255,0.05)', marginBottom: '1.5rem' }} />
+                <BrainCircuit size={48} style={{ color: 'rgba(249, 115, 22, 0.25)', marginBottom: '1.5rem' }} />
                 <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', fontSize: '0.95rem', maxWidth: '300px' }}>
                   Analyze details to extract your ATS Score, key strengths, and improvements.
                 </p>

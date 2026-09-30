@@ -26,8 +26,8 @@ function App() {
   return (
     <div className="container">
       {/* Decorative background glow bubbles for styling */}
-      <div className="glow-bubble" style={{ width: '400px', height: '400px', top: '5%', left: '5%', background: 'rgba(99, 102, 241, 0.15)' }}></div>
-      <div className="glow-bubble" style={{ width: '500px', height: '500px', bottom: '5%', right: '5%', background: 'rgba(6, 182, 212, 0.1)' }}></div>
+      <div className="glow-bubble" style={{ width: '400px', height: '400px', top: '5%', left: '5%', background: 'rgba(249, 115, 22, 0.12)' }}></div>
+      <div className="glow-bubble" style={{ width: '500px', height: '500px', bottom: '5%', right: '5%', background: 'rgba(251, 146, 60, 0.1)' }}></div>
 
       {!user ? (
         <Auth onLoginSuccess={handleLoginSuccess} />
