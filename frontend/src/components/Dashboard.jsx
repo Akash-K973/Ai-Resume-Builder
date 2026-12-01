@@ -4,8 +4,47 @@ import {
   Sparkles, Check, ChevronDown, ChevronUp, Save, BrainCircuit, RefreshCw, AlertCircle,
   Plus, Trash2, Edit3, ExternalLink, TrendingUp, Download, Eye, X
 } from 'lucide-react';
+import JobMatch from './JobMatch';
+
+// Lightweight inline icons to prevent OneDrive cloud file provider synchronization issues
+const GraduationCap = ({ size = 18, className = '', style = {} }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
+    <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/>
+    <path d="M22 10v6"/>
+    <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>
+  </svg>
+);
+
+const Building = ({ size = 14, className = '', style = {} }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
+    <rect width="16" height="20" x="4" y="2" rx="2" ry="2"/>
+    <path d="M9 22v-4h6v4"/>
+    <path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/>
+    <path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>
+  </svg>
+);
+
+const Calendar = ({ size = 12, className = '', style = {} }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
+    <path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>
+  </svg>
+);
+
+const MapPin = ({ size = 13, className = '', style = {} }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
+    <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>
+    <circle cx="12" cy="10" r="3"/>
+  </svg>
+);
+
+const Award = ({ size = 12, className = '', style = {} }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
+    <circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
+  </svg>
+);
 
 export default function Dashboard({ user, onLogout }) {
+  const [activeTab, setActiveTab] = useState('analyzer');
   const [resume, setResume] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -95,26 +134,213 @@ export default function Dashboard({ user, onLogout }) {
     setResume(prev => ({ ...prev, skills: prev.skills.filter((_, i) => i !== index) }));
   };
 
-  // Education list handlers
-  const [newDegree, setNewDegree] = useState('');
-  const addEducation = () => {
-    if (!newDegree.trim()) return;
-    setResume(prev => ({ ...prev, education: [...prev.education, { degree: newDegree.trim() }] }));
-    setNewDegree('');
-  };
-  const removeEducation = (index) => {
-    setResume(prev => ({ ...prev, education: prev.education.filter((_, i) => i !== index) }));
+  // Complete Education state & handlers
+  const [newEducation, setNewEducation] = useState({
+    institution: '',
+    degree: '',
+    fieldOfStudy: '',
+    startDate: '',
+    endDate: '',
+    grade: '',
+    location: '',
+    description: ''
+  });
+  const [showAddEducationForm, setShowAddEducationForm] = useState(false);
+  const [editingEducationIndex, setEditingEducationIndex] = useState(null);
+
+  const handleAddEducation = () => {
+    if (!newEducation.degree.trim() && !newEducation.institution.trim()) return;
+    setResume(prev => ({
+      ...prev,
+      education: [
+        ...(prev.education || []),
+        {
+          institution: newEducation.institution.trim(),
+          degree: newEducation.degree.trim(),
+          fieldOfStudy: newEducation.fieldOfStudy.trim(),
+          startDate: newEducation.startDate.trim(),
+          endDate: newEducation.endDate.trim(),
+          grade: newEducation.grade.trim(),
+          location: newEducation.location.trim(),
+          description: newEducation.description.trim()
+        }
+      ]
+    }));
+    setNewEducation({
+      institution: '',
+      degree: '',
+      fieldOfStudy: '',
+      startDate: '',
+      endDate: '',
+      grade: '',
+      location: '',
+      description: ''
+    });
+    setShowAddEducationForm(false);
   };
 
-  // Experience list handlers
-  const [newRole, setNewRole] = useState('');
-  const addExperience = () => {
-    if (!newRole.trim()) return;
-    setResume(prev => ({ ...prev, experience: [...prev.experience, { role: newRole.trim() }] }));
-    setNewRole('');
+  const handleUpdateEducation = (index, field, value) => {
+    setResume(prev => {
+      const updated = [...(prev.education || [])];
+      updated[index] = { ...updated[index], [field]: value };
+      return { ...prev, education: updated };
+    });
   };
+
+  const removeEducation = (index) => {
+    setResume(prev => ({
+      ...prev,
+      education: (prev.education || []).filter((_, i) => i !== index)
+    }));
+    if (editingEducationIndex === index) {
+      setEditingEducationIndex(null);
+    }
+  };
+
+  // Professional Experience state & handlers
+  const [newExperience, setNewExperience] = useState({
+    role: '',
+    company: '',
+    location: '',
+    startDate: '',
+    endDate: '',
+    current: false,
+    description: '',
+    technologies: '',
+    impact: ''
+  });
+  const [showAddExperienceForm, setShowAddExperienceForm] = useState(false);
+  const [editingExperienceIndex, setEditingExperienceIndex] = useState(null);
+  const [enhancingExperienceIndex, setEnhancingExperienceIndex] = useState(null);
+
+  const handleAddExperience = () => {
+    if (!newExperience.role.trim() && !newExperience.company.trim()) return;
+    const techArray = typeof newExperience.technologies === 'string'
+      ? newExperience.technologies.split(',').map(t => t.trim()).filter(Boolean)
+      : (newExperience.technologies || []);
+
+    setResume(prev => ({
+      ...prev,
+      experience: [
+        ...(prev.experience || []),
+        {
+          role: newExperience.role.trim(),
+          company: newExperience.company.trim(),
+          location: newExperience.location.trim(),
+          startDate: newExperience.startDate.trim(),
+          endDate: newExperience.current ? 'Present' : newExperience.endDate.trim(),
+          current: newExperience.current,
+          description: newExperience.description.trim(),
+          technologies: techArray,
+          impact: newExperience.impact.trim()
+        }
+      ]
+    }));
+    setNewExperience({
+      role: '',
+      company: '',
+      location: '',
+      startDate: '',
+      endDate: '',
+      current: false,
+      description: '',
+      technologies: '',
+      impact: ''
+    });
+    setShowAddExperienceForm(false);
+  };
+
+  const handleUpdateExperience = (index, field, value) => {
+    setResume(prev => {
+      const updated = [...(prev.experience || [])];
+      if (field === 'technologies' && typeof value === 'string') {
+        const parsed = value.split(',').map(t => t.trim()).filter(Boolean);
+        updated[index] = { ...updated[index], technologies: parsed };
+      } else {
+        updated[index] = { ...updated[index], [field]: value };
+      }
+      return { ...prev, experience: updated };
+    });
+  };
+
   const removeExperience = (index) => {
-    setResume(prev => ({ ...prev, experience: prev.experience.filter((_, i) => i !== index) }));
+    setResume(prev => ({
+      ...prev,
+      experience: (prev.experience || []).filter((_, i) => i !== index)
+    }));
+    if (editingExperienceIndex === index) {
+      setEditingExperienceIndex(null);
+    }
+  };
+
+  const handleEnhanceExperienceDraft = async () => {
+    if (!newExperience.role && !newExperience.company && !newExperience.description) {
+      setError('Please provide at least a Job Role, Company, or Description to auto-draft.');
+      return;
+    }
+    setEnhancingExperienceIndex('new');
+    try {
+      const res = await fetch('/api/ai/enhance-experience', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newExperience)
+      });
+      const data = await res.json();
+      if (data.success && data.experience) {
+        setNewExperience(prev => ({
+          ...prev,
+          role: data.experience.role || prev.role,
+          company: data.experience.company || prev.company,
+          location: data.experience.location || prev.location,
+          description: data.experience.description || prev.description,
+          technologies: Array.isArray(data.experience.technologies) ? data.experience.technologies.join(', ') : (data.experience.technologies || prev.technologies),
+          impact: data.experience.impact || prev.impact
+        }));
+        setSuccess('AI successfully enriched work experience draft!');
+      } else {
+        throw new Error(data.error || 'Failed to auto-draft experience');
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEnhancingExperienceIndex(null);
+    }
+  };
+
+  const handleEnhanceExperienceItem = async (index) => {
+    const item = resume.experience[index];
+    if (!item) return;
+    setEnhancingExperienceIndex(index);
+    try {
+      const res = await fetch('/api/ai/enhance-experience', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item)
+      });
+      const data = await res.json();
+      if (data.success && data.experience) {
+        setResume(prev => {
+          const updated = [...(prev.experience || [])];
+          updated[index] = {
+            ...updated[index],
+            role: data.experience.role || updated[index].role,
+            company: data.experience.company || updated[index].company,
+            location: data.experience.location || updated[index].location,
+            description: data.experience.description || updated[index].description,
+            technologies: Array.isArray(data.experience.technologies) ? data.experience.technologies : updated[index].technologies,
+            impact: data.experience.impact || updated[index].impact
+          };
+          return { ...prev, experience: updated };
+        });
+        setSuccess(`Enriched "${item.role || 'Experience'}" with AI!`);
+      } else {
+        throw new Error(data.error || 'Failed to enhance experience');
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEnhancingExperienceIndex(null);
+    }
   };
 
   // Projects state & handlers
@@ -430,6 +656,26 @@ export default function Dashboard({ user, onLogout }) {
           <BrainCircuit size={28} style={{ color: 'var(--color-secondary)' }} />
           <span className="logo-text">GeminiResumeAI</span>
         </div>
+
+        <nav className="app-nav-tabs" aria-label="Workspace Sections">
+          <button
+            type="button"
+            className={`app-nav-tab ${activeTab === 'analyzer' ? 'active' : ''}`}
+            onClick={() => setActiveTab('analyzer')}
+          >
+            <FileText size={16} />
+            Resume Analyzer
+          </button>
+          <button
+            type="button"
+            className={`app-nav-tab ${activeTab === 'job-match' ? 'active' : ''}`}
+            onClick={() => setActiveTab('job-match')}
+          >
+            <Sparkles size={16} />
+            Job Match
+          </button>
+        </nav>
+
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
             Welcome, <strong>{user?.firstName}</strong>
@@ -439,6 +685,11 @@ export default function Dashboard({ user, onLogout }) {
           </button>
         </div>
       </header>
+
+      {activeTab === 'job-match' ? (
+        <JobMatch />
+      ) : (
+        <>
 
       {error && (
         <div style={{ 
@@ -615,70 +866,709 @@ export default function Dashboard({ user, onLogout }) {
             <div className="section-card">
               <div className="section-header" onClick={() => toggleSection('education')}>
                 <div className="section-title-group">
-                  <BookOpen size={18} style={{ color: 'var(--color-success)' }} />
+                  <GraduationCap size={18} style={{ color: 'var(--color-primary)' }} />
                   <span>Education</span>
+                  {resume.education?.length > 0 && (
+                    <span className="section-badge-count">{resume.education.length}</span>
+                  )}
                 </div>
                 {expandedSections.education ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
               </div>
               {expandedSections.education && (
                 <div className="section-content">
-                  <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-                    <input 
-                      type="text" 
-                      className="form-input" 
-                      placeholder="Add degree / education (e.g. Bachelor Degree)" 
-                      value={newDegree} 
-                      onChange={(e) => setNewDegree(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && addEducation()}
-                    />
-                    <button className="btn btn-secondary" onClick={addEducation}>Add</button>
+                  {/* Action Bar */}
+                  <div className="project-actions-bar">
+                    <button 
+                      className="btn btn-primary"
+                      type="button"
+                      onClick={() => setShowAddEducationForm(prev => !prev)}
+                      style={{ fontSize: '0.85rem', padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                    >
+                      <Plus size={16} /> {showAddEducationForm ? 'Close Form' : 'Add Education'}
+                    </button>
                   </div>
-                  <div className="badge-list">
-                    {resume.education?.map((edu, index) => (
-                      <span key={index} className="badge badge-item" style={{ borderColor: 'rgba(249, 115, 22, 0.25)', backgroundColor: 'rgba(255, 237, 213, 0.6)', color: '#c2410c' }}>
-                        {edu.degree}
-                        <button className="badge-remove" onClick={() => removeEducation(index)}>&times;</button>
-                      </span>
-                    ))}
-                    {(!resume.education || resume.education.length === 0) && (
-                      <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>No education records.</span>
+
+                  {/* Add Education Form */}
+                  {showAddEducationForm && (
+                    <div className="project-form-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                        <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>New Education Record</h4>
+                      </div>
+
+                      <div className="form-row">
+                        <div className="form-group">
+                          <label className="form-label">Degree / Qualification *</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="e.g. B.Tech / Bachelor of Science"
+                            value={newEducation.degree}
+                            onChange={(e) => setNewEducation(prev => ({ ...prev, degree: e.target.value }))}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Field of Study / Major</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="e.g. Computer Science & Engineering"
+                            value={newEducation.fieldOfStudy}
+                            onChange={(e) => setNewEducation(prev => ({ ...prev, fieldOfStudy: e.target.value }))}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-row">
+                        <div className="form-group">
+                          <label className="form-label">Institution / University *</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="e.g. Stanford University / MIT"
+                            value={newEducation.institution}
+                            onChange={(e) => setNewEducation(prev => ({ ...prev, institution: e.target.value }))}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Location (Optional)</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="e.g. Cambridge, MA"
+                            value={newEducation.location}
+                            onChange={(e) => setNewEducation(prev => ({ ...prev, location: e.target.value }))}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-row">
+                        <div className="form-group">
+                          <label className="form-label">Start & End Year / Dates</label>
+                          <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <input
+                              type="text"
+                              className="form-input"
+                              placeholder="e.g. 2020"
+                              value={newEducation.startDate}
+                              onChange={(e) => setNewEducation(prev => ({ ...prev, startDate: e.target.value }))}
+                            />
+                            <input
+                              type="text"
+                              className="form-input"
+                              placeholder="e.g. 2024"
+                              value={newEducation.endDate}
+                              onChange={(e) => setNewEducation(prev => ({ ...prev, endDate: e.target.value }))}
+                            />
+                          </div>
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Grade / GPA / Percentage</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="e.g. 3.8 / 4.0 GPA or 8.8 CGPA"
+                            value={newEducation.grade}
+                            onChange={(e) => setNewEducation(prev => ({ ...prev, grade: e.target.value }))}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Description / Coursework / Honors</label>
+                        <textarea
+                          className="form-input"
+                          rows={2}
+                          placeholder="e.g. Relevant Coursework: Data Structures, Machine Learning, Database Systems. Dean's List."
+                          value={newEducation.description}
+                          onChange={(e) => setNewEducation(prev => ({ ...prev, description: e.target.value }))}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
+                        <button 
+                          type="button" 
+                          className="btn btn-secondary" 
+                          onClick={() => setShowAddEducationForm(false)}
+                          style={{ padding: '0.45rem 1rem', fontSize: '0.85rem' }}
+                        >
+                          Cancel
+                        </button>
+                        <button 
+                          type="button" 
+                          className="btn btn-primary" 
+                          onClick={handleAddEducation}
+                          disabled={!newEducation.degree.trim() && !newEducation.institution.trim()}
+                          style={{ padding: '0.45rem 1.25rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                        >
+                          <Plus size={15} /> Add to Education
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* List of Education Records */}
+                  <div className="projects-list">
+                    {resume.education?.map((edu, index) => {
+                      const isEditing = editingEducationIndex === index;
+                      const degreeDisplay = edu.degree || 'Degree';
+                      const fieldDisplay = edu.fieldOfStudy ? ` in ${edu.fieldOfStudy}` : '';
+
+                      return (
+                        <div key={index} className="project-item-card">
+                          {isEditing ? (
+                            <div className="project-edit-form">
+                              <div className="form-row">
+                                <div className="form-group">
+                                  <label className="form-label">Degree</label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    value={edu.degree || ''}
+                                    onChange={(e) => handleUpdateEducation(index, 'degree', e.target.value)}
+                                  />
+                                </div>
+                                <div className="form-group">
+                                  <label className="form-label">Field of Study</label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    value={edu.fieldOfStudy || ''}
+                                    onChange={(e) => handleUpdateEducation(index, 'fieldOfStudy', e.target.value)}
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="form-row">
+                                <div className="form-group">
+                                  <label className="form-label">Institution</label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    value={edu.institution || ''}
+                                    onChange={(e) => handleUpdateEducation(index, 'institution', e.target.value)}
+                                  />
+                                </div>
+                                <div className="form-group">
+                                  <label className="form-label">Location</label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    value={edu.location || ''}
+                                    onChange={(e) => handleUpdateEducation(index, 'location', e.target.value)}
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="form-row">
+                                <div className="form-group">
+                                  <label className="form-label">Start & End Dates</label>
+                                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                    <input
+                                      type="text"
+                                      className="form-input"
+                                      placeholder="Start Date"
+                                      value={edu.startDate || ''}
+                                      onChange={(e) => handleUpdateEducation(index, 'startDate', e.target.value)}
+                                    />
+                                    <input
+                                      type="text"
+                                      className="form-input"
+                                      placeholder="End Date"
+                                      value={edu.endDate || ''}
+                                      onChange={(e) => handleUpdateEducation(index, 'endDate', e.target.value)}
+                                    />
+                                  </div>
+                                </div>
+                                <div className="form-group">
+                                  <label className="form-label">Grade / GPA</label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    value={edu.grade || ''}
+                                    onChange={(e) => handleUpdateEducation(index, 'grade', e.target.value)}
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="form-group">
+                                <label className="form-label">Description / Coursework</label>
+                                <textarea
+                                  className="form-input"
+                                  rows={2}
+                                  value={edu.description || ''}
+                                  onChange={(e) => handleUpdateEducation(index, 'description', e.target.value)}
+                                />
+                              </div>
+
+                              <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.75rem' }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-primary"
+                                  onClick={() => setEditingEducationIndex(null)}
+                                  style={{ padding: '0.35rem 0.9rem', fontSize: '0.8rem' }}
+                                >
+                                  Done
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <div className="project-card-header">
+                                <div className="project-card-title-group">
+                                  <h4 className="project-title">
+                                    {degreeDisplay}{fieldDisplay}
+                                  </h4>
+                                </div>
+                                <div className="project-card-actions">
+                                  <button
+                                    type="button"
+                                    className="project-action-btn"
+                                    onClick={() => setEditingEducationIndex(index)}
+                                    title="Edit Education"
+                                  >
+                                    <Edit3 size={12} /> Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="project-action-btn delete-btn"
+                                    onClick={() => removeEducation(index)}
+                                    title="Delete Education"
+                                  >
+                                    <Trash2 size={12} />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="entry-meta-row">
+                                {edu.institution && (
+                                  <span className="entry-meta-item">
+                                    <Building size={14} />
+                                    <strong>{edu.institution}</strong>
+                                  </span>
+                                )}
+                                {(edu.startDate || edu.endDate) && (
+                                  <span className="entry-meta-pill">
+                                    <Calendar size={12} />
+                                    {edu.startDate ? `${edu.startDate} - ` : ''}{edu.endDate || 'Present'}
+                                  </span>
+                                )}
+                                {edu.grade && (
+                                  <span className="entry-meta-pill">
+                                    <Award size={12} />
+                                    {edu.grade}
+                                  </span>
+                                )}
+                                {edu.location && (
+                                  <span className="entry-meta-item">
+                                    <MapPin size={13} />
+                                    {edu.location}
+                                  </span>
+                                )}
+                              </div>
+
+                              {edu.description && (
+                                <p className="project-description" style={{ marginBottom: 0 }}>
+                                  {edu.description}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {(!resume.education || resume.education.length === 0) && !showAddEducationForm && (
+                      <div className="projects-empty-state">
+                        <GraduationCap size={32} style={{ color: 'var(--color-primary)', opacity: 0.6, marginBottom: '0.75rem' }} />
+                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '0.75rem' }}>
+                          No education records added yet.
+                        </p>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => setShowAddEducationForm(true)}
+                          style={{ fontSize: '0.8rem', padding: '0.4rem 0.9rem' }}
+                        >
+                          <Plus size={14} /> Add First Degree
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
               )}
             </div>
 
-            {/* 4. Experience */}
+            {/* 4. Professional Experience */}
             <div className="section-card">
               <div className="section-header" onClick={() => toggleSection('experience')}>
                 <div className="section-title-group">
-                  <Briefcase size={18} style={{ color: 'var(--color-warning)' }} />
-                  <span>Experience</span>
+                  <Briefcase size={18} style={{ color: 'var(--color-primary)' }} />
+                  <span>Professional Experience</span>
+                  {resume.experience?.length > 0 && (
+                    <span className="section-badge-count">{resume.experience.length}</span>
+                  )}
                 </div>
                 {expandedSections.experience ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
               </div>
               {expandedSections.experience && (
                 <div className="section-content">
-                  <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-                    <input 
-                      type="text" 
-                      className="form-input" 
-                      placeholder="Add job role (e.g. Software Engineer Intern)" 
-                      value={newRole} 
-                      onChange={(e) => setNewRole(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && addExperience()}
-                    />
-                    <button className="btn btn-secondary" onClick={addExperience}>Add</button>
+                  {/* Action Bar */}
+                  <div className="project-actions-bar">
+                    <button 
+                      className="btn btn-primary"
+                      type="button"
+                      onClick={() => setShowAddExperienceForm(prev => !prev)}
+                      style={{ fontSize: '0.85rem', padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                    >
+                      <Plus size={16} /> {showAddExperienceForm ? 'Close Form' : 'Add Experience'}
+                    </button>
                   </div>
-                  <div className="badge-list">
-                    {resume.experience?.map((exp, index) => (
-                      <span key={index} className="badge badge-item" style={{ borderColor: 'rgba(234, 88, 12, 0.25)', backgroundColor: 'rgba(254, 215, 170, 0.5)', color: '#9a3412' }}>
-                        {exp.role}
-                        <button className="badge-remove" onClick={() => removeExperience(index)}>&times;</button>
-                      </span>
-                    ))}
-                    {(!resume.experience || resume.experience.length === 0) && (
-                      <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>No experience records.</span>
+
+                  {/* Add Experience Form */}
+                  {showAddExperienceForm && (
+                    <div className="project-form-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                        <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>New Professional Experience</h4>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={handleEnhanceExperienceDraft}
+                          disabled={enhancingExperienceIndex === 'new'}
+                          style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                        >
+                          {enhancingExperienceIndex === 'new' ? <div className="spinner" style={{ width: '12px', height: '12px' }} /> : <Sparkles size={13} style={{ color: 'var(--color-secondary)' }} />}
+                          AI Auto-Draft
+                        </button>
+                      </div>
+
+                      <div className="form-row">
+                        <div className="form-group">
+                          <label className="form-label">Job Title / Role *</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="e.g. Senior Frontend Engineer"
+                            value={newExperience.role}
+                            onChange={(e) => setNewExperience(prev => ({ ...prev, role: e.target.value }))}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Company / Organization *</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="e.g. Google / Tech Startup Inc."
+                            value={newExperience.company}
+                            onChange={(e) => setNewExperience(prev => ({ ...prev, company: e.target.value }))}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-row">
+                        <div className="form-group">
+                          <label className="form-label">Location (Optional)</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="e.g. San Francisco, CA or Remote"
+                            value={newExperience.location}
+                            onChange={(e) => setNewExperience(prev => ({ ...prev, location: e.target.value }))}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Duration / Dates</label>
+                          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                            <input
+                              type="text"
+                              className="form-input"
+                              placeholder="e.g. May 2022"
+                              value={newExperience.startDate}
+                              onChange={(e) => setNewExperience(prev => ({ ...prev, startDate: e.target.value }))}
+                            />
+                            <input
+                              type="text"
+                              className="form-input"
+                              placeholder="e.g. Present"
+                              disabled={newExperience.current}
+                              value={newExperience.current ? 'Present' : newExperience.endDate}
+                              onChange={(e) => setNewExperience(prev => ({ ...prev, endDate: e.target.value }))}
+                            />
+                          </div>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.4rem', fontSize: '0.8rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+                            <input
+                              type="checkbox"
+                              checked={newExperience.current}
+                              onChange={(e) => setNewExperience(prev => ({ ...prev, current: e.target.checked }))}
+                            />
+                            Currently working here
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Technologies Used (Comma-separated)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. React, TypeScript, Node.js, Redux Toolkit, AWS"
+                          value={newExperience.technologies}
+                          onChange={(e) => setNewExperience(prev => ({ ...prev, technologies: e.target.value }))}
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Quantifiable Impact & Key Achievements</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. Scaled platform to 250k+ active users and reduced API response time by 40%"
+                          value={newExperience.impact}
+                          onChange={(e) => setNewExperience(prev => ({ ...prev, impact: e.target.value }))}
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Responsibilities & Description</label>
+                        <textarea
+                          className="form-input"
+                          rows={3}
+                          placeholder="Engineered high-performance web components, automated CI/CD deployment pipelines, and mentored junior engineers on test-driven development..."
+                          value={newExperience.description}
+                          onChange={(e) => setNewExperience(prev => ({ ...prev, description: e.target.value }))}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
+                        <button 
+                          type="button" 
+                          className="btn btn-secondary" 
+                          onClick={() => setShowAddExperienceForm(false)}
+                          style={{ padding: '0.45rem 1rem', fontSize: '0.85rem' }}
+                        >
+                          Cancel
+                        </button>
+                        <button 
+                          type="button" 
+                          className="btn btn-primary" 
+                          onClick={handleAddExperience}
+                          disabled={!newExperience.role.trim() && !newExperience.company.trim()}
+                          style={{ padding: '0.45rem 1.25rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                        >
+                          <Plus size={15} /> Add to Experience
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* List of Experience Records */}
+                  <div className="projects-list">
+                    {resume.experience?.map((exp, index) => {
+                      const isEditing = editingExperienceIndex === index;
+                      const isEnhancing = enhancingExperienceIndex === index;
+                      const techList = Array.isArray(exp.technologies) 
+                        ? exp.technologies 
+                        : (typeof exp.technologies === 'string' ? exp.technologies.split(',').map(t => t.trim()).filter(Boolean) : []);
+
+                      return (
+                        <div key={index} className="project-item-card">
+                          {isEditing ? (
+                            <div className="project-edit-form">
+                              <div className="form-row">
+                                <div className="form-group">
+                                  <label className="form-label">Role</label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    value={exp.role || ''}
+                                    onChange={(e) => handleUpdateExperience(index, 'role', e.target.value)}
+                                  />
+                                </div>
+                                <div className="form-group">
+                                  <label className="form-label">Company</label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    value={exp.company || ''}
+                                    onChange={(e) => handleUpdateExperience(index, 'company', e.target.value)}
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="form-row">
+                                <div className="form-group">
+                                  <label className="form-label">Location</label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    value={exp.location || ''}
+                                    onChange={(e) => handleUpdateExperience(index, 'location', e.target.value)}
+                                  />
+                                </div>
+                                <div className="form-group">
+                                  <label className="form-label">Dates / Duration</label>
+                                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                    <input
+                                      type="text"
+                                      className="form-input"
+                                      placeholder="Start Date"
+                                      value={exp.startDate || ''}
+                                      onChange={(e) => handleUpdateExperience(index, 'startDate', e.target.value)}
+                                    />
+                                    <input
+                                      type="text"
+                                      className="form-input"
+                                      placeholder="End Date"
+                                      value={exp.endDate || ''}
+                                      onChange={(e) => handleUpdateExperience(index, 'endDate', e.target.value)}
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="form-group">
+                                <label className="form-label">Technologies (Comma-separated)</label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  value={Array.isArray(exp.technologies) ? exp.technologies.join(', ') : (exp.technologies || '')}
+                                  onChange={(e) => handleUpdateExperience(index, 'technologies', e.target.value)}
+                                />
+                              </div>
+
+                              <div className="form-group">
+                                <label className="form-label">Quantifiable Impact & Metrics</label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  value={exp.impact || ''}
+                                  onChange={(e) => handleUpdateExperience(index, 'impact', e.target.value)}
+                                />
+                              </div>
+
+                              <div className="form-group">
+                                <label className="form-label">Description & Responsibilities</label>
+                                <textarea
+                                  className="form-input"
+                                  rows={3}
+                                  value={exp.description || ''}
+                                  onChange={(e) => handleUpdateExperience(index, 'description', e.target.value)}
+                                />
+                              </div>
+
+                              <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.75rem' }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-primary"
+                                  onClick={() => setEditingExperienceIndex(null)}
+                                  style={{ padding: '0.35rem 0.9rem', fontSize: '0.8rem' }}
+                                >
+                                  Done
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <div className="project-card-header">
+                                <div className="project-card-title-group">
+                                  <h4 className="project-title">
+                                    {exp.role || 'Role'}
+                                  </h4>
+                                </div>
+                                <div className="project-card-actions">
+                                  <button
+                                    type="button"
+                                    className="project-action-btn ai-btn"
+                                    onClick={() => handleEnhanceExperienceItem(index)}
+                                    disabled={isEnhancing}
+                                    title="Enhance with AI"
+                                  >
+                                    {isEnhancing ? <div className="spinner" style={{ width: '11px', height: '11px' }} /> : <Sparkles size={12} />}
+                                    AI Enhance
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="project-action-btn"
+                                    onClick={() => setEditingExperienceIndex(index)}
+                                    title="Edit Experience"
+                                  >
+                                    <Edit3 size={12} /> Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="project-action-btn delete-btn"
+                                    onClick={() => removeExperience(index)}
+                                    title="Delete Experience"
+                                  >
+                                    <Trash2 size={12} />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="entry-meta-row">
+                                {exp.company && (
+                                  <span className="entry-meta-item">
+                                    <Building size={14} />
+                                    <strong>{exp.company}</strong>
+                                  </span>
+                                )}
+                                {(exp.startDate || exp.endDate) && (
+                                  <span className="entry-meta-pill">
+                                    <Calendar size={12} />
+                                    {exp.startDate ? `${exp.startDate} - ` : ''}{exp.endDate || 'Present'}
+                                  </span>
+                                )}
+                                {exp.location && (
+                                  <span className="entry-meta-item">
+                                    <MapPin size={13} />
+                                    {exp.location}
+                                  </span>
+                                )}
+                              </div>
+
+                              {techList.length > 0 && (
+                                <div className="project-tech-badges">
+                                  {techList.map((tech, tIdx) => (
+                                    <span key={tIdx} className="tech-badge">{tech}</span>
+                                  ))}
+                                </div>
+                              )}
+
+                              {exp.description ? (
+                                <p className="project-description">{exp.description}</p>
+                              ) : (
+                                <p className="project-description-placeholder">No description provided yet.</p>
+                              )}
+
+                              {exp.impact && (
+                                <div className="project-impact-box">
+                                  <TrendingUp size={16} className="project-impact-icon" />
+                                  <div className="project-impact-content">
+                                    <span className="project-impact-label">Key Impact: </span>
+                                    {exp.impact}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {(!resume.experience || resume.experience.length === 0) && !showAddExperienceForm && (
+                      <div className="projects-empty-state">
+                        <Briefcase size={32} style={{ color: 'var(--color-primary)', opacity: 0.6, marginBottom: '0.75rem' }} />
+                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '0.75rem' }}>
+                          No professional experience records added yet.
+                        </p>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => setShowAddExperienceForm(true)}
+                          style={{ fontSize: '0.8rem', padding: '0.4rem 0.9rem' }}
+                        >
+                          <Plus size={14} /> Add First Experience
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -1111,6 +2001,8 @@ export default function Dashboard({ user, onLogout }) {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

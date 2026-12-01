@@ -15,6 +15,7 @@ const pdfjsLib = require('pdfjs-dist/legacy/build/pdf.mjs');
 const { resumeRouter } = require('./routes/resumeRouter');
 const { authRouter } = require('./routes/Auth');
 const { aiRouter } = require("./routes/Ai");
+const { jobMatchRouter } = require("./routes/jobMatchRouter");
 
 const app = express();
 app.use(express.json());
@@ -35,6 +36,7 @@ const upload = multer({
 
 app.use("/", resumeRouter);
 app.use("/", authRouter);
+app.use("/", jobMatchRouter);
 app.use("/", aiRouter)
 console.log("AI_API =", process.env.AI_API);
 console.log("Length =", process.env.AI_API?.length);

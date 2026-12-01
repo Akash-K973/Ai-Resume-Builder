@@ -70,11 +70,11 @@ aiRouter.post("/api/ai/improve/:resumeId", async (req, res) => {
             Analyze the following resume and improve it.
 
             Rules:
+            
             - Improve the professional summary.
-            - For PROJECTS: Provide a detailed, ATS-optimized description using strong action verbs (e.g., Engineered, Architected, Optimized).
-            - For each project, extract or recommend the full modern technologies stack (as an array of strings).
-            - For each project, provide a compelling, quantifiable IMPACT statement with measurable results/metrics (e.g., "Reduced page latency by 42% and supported 10,000+ monthly active users").
-            - Improve experience descriptions with strong metrics and impact.
+            - For EDUCATION: Complete details including institution, degree, fieldOfStudy, startDate, endDate, and grade/GPA.
+            - For EXPERIENCE (Professional Experience): Provide role, company, location, startDate, endDate, detailed bulleted description with strong action verbs (e.g., Engineered, Spearheaded, Architected), relevant technologies list, and quantifiable impact statement with metrics.
+            - For PROJECTS: Provide a detailed, ATS-optimized description using strong action verbs, modern technologies array, and quantifiable impact statement.
             - Correct grammar and make formatting ATS friendly.
             - Preserve realistic context without hallucinating non-existent degrees.
             - Return ONLY valid JSON.
@@ -82,11 +82,26 @@ aiRouter.post("/api/ai/improve/:resumeId", async (req, res) => {
             Response format:
             {
               "summary": "Professional summary...",
+              "education": [
+                {
+                  "institution": "University / College",
+                  "degree": "Degree",
+                  "fieldOfStudy": "Major",
+                  "startDate": "Year/Month",
+                  "endDate": "Year/Month",
+                  "grade": "GPA/Score"
+                }
+              ],
               "experience": [
                 {
-                  "role": "Software Engineer",
-                  "company": "...",
-                  "description": "..."
+                  "role": "Job Title",
+                  "company": "Company Name",
+                  "location": "City, State or Remote",
+                  "startDate": "Start Date",
+                  "endDate": "End Date or Present",
+                  "description": "Action-oriented responsibilities and achievements...",
+                  "technologies": ["React", "Node.js", "Docker"],
+                  "impact": "Quantifiable metrics and business results..."
                 }
               ],
               "projects": [
@@ -166,6 +181,60 @@ aiRouter.post("/api/ai/enhance-project", async (req, res) => {
     } catch (err) {
         console.error("AI Enhance Project Error:", err);
         res.status(500).json({ error: err.message || "Failed to enhance project with AI" });
+    }
+});
+
+aiRouter.post("/api/ai/enhance-experience", async (req, res) => {
+    try {
+        const { role, company, location, startDate, endDate, description, technologies, impact } = req.body;
+        if (!role && !company && !description) {
+            return res.status(400).json({ error: "Role, company or description is required." });
+        }
+
+        const prompt = `
+            You are an elite technical resume writer and career coach. Enhance the following professional work experience entry to make it stand out to top tech recruiters and pass ATS filters.
+
+            Input details:
+            - Role / Title: ${role || 'Software Engineer'}
+            - Company: ${company || 'Technology Company'}
+            - Location: ${location || ''}
+            - Duration: ${startDate || ''} - ${endDate || 'Present'}
+            - Existing Description: ${description || 'None provided'}
+            - Existing Technologies: ${Array.isArray(technologies) ? technologies.join(', ') : (technologies || 'None specified')}
+            - Existing Impact: ${impact || 'None specified'}
+
+            Provide:
+            1. "role": Polished, industry-standard job title.
+            2. "company": Polished company name.
+            3. "location": Clean location string.
+            4. "description": High-impact, action-oriented bullet points starting with strong power verbs (e.g. Architected, Spearheaded, Optimized, Delivered) detailing core contributions and technical scope.
+            5. "technologies": An array of relevant technologies, frameworks, libraries, tools, and methodologies utilized in this position.
+            6. "impact": A powerful quantifiable impact statement emphasizing metrics, scalability, latency, revenue, or efficiency improvements.
+
+            Return ONLY valid JSON with no markdown wrapping:
+            {
+              "role": "...",
+              "company": "...",
+              "location": "...",
+              "description": "...",
+              "technologies": ["...", "..."],
+              "impact": "..."
+            }
+        `;
+
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: prompt
+        });
+
+        let text = response.text;
+        text = text.replace(/```json/g, "").replace(/```/g, "").trim();
+
+        const experienceData = JSON.parse(text);
+        res.json({ success: true, experience: experienceData });
+    } catch (err) {
+        console.error("AI Enhance Experience Error:", err);
+        res.status(500).json({ error: err.message || "Failed to enhance experience with AI" });
     }
 });
 
